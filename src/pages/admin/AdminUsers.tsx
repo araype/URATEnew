@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { User, Trash2, Pencil, Plus } from 'lucide-react'
-import { usuariosService, type Usuario, type BackendRol, type CreateUsuarioPayload } from '../../services/usuariosService'
+import { usuariosService, type Usuario, type BackendRol, type CreateUsuarioPayload } from '../../services/users/usuariosService'
 
 const ROL_LABELS: Record<BackendRol, string> = {
   ADMIN: 'Admin',

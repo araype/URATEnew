@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BookOpen, Trash2, Pencil, Plus, Search, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { cursosService, type Curso, type CursoPayload } from '../../services/cursosService'
-import { carrerasService, type Carrera } from '../../services/carrerasService'
-import { profesorCursoService, type AsignarProfesorPayload, type Semestre } from '../../services/profesorCursoService'
-import { usuariosService, type Usuario } from '../../services/usuariosService'
+import { cursosService, type Curso, type CursoPayload } from '../../services/academic/cursosService'
+import { carrerasService, type Carrera } from '../../services/academic/carrerasService'
+import { profesorCursoService, type AsignarProfesorPayload, type Semestre } from '../../services/academic/profesorCursoService'
+import { usuariosService, type Usuario } from '../../services/users/usuariosService'
 
 const emptyCursoForm: CursoPayload = {
   carreraId: 0, nombre: '', codigo: '', colorHex: '#8B5CF6', creditos: 4,

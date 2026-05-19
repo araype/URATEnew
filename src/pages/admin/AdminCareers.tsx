@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { GraduationCap, Trash2, Pencil, Plus } from 'lucide-react'
-import { carrerasService, type Carrera, type CarreraPayload } from '../../services/carrerasService'
+import { carrerasService, type Carrera, type CarreraPayload } from '../../services/academic/carrerasService'
 
 const emptyForm: CarreraPayload = { nombre: '', codigo: '', activa: true }
 

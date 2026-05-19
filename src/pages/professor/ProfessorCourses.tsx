@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, ArrowRight } from 'lucide-react'
-import { useAuth } from '../../hooks/useAuth'
-import { profesorCursoService, type CursoAsignado } from '../../services/profesorCursoService'
+import { useAuth } from '../../hooks/auth/useAuth'
+import { profesorCursoService, type CursoAsignado } from '../../services/academic/profesorCursoService'
 
 export default function ProfessorCourses() {
   const { user } = useAuth()

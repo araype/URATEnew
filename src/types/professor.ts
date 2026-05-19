@@ -1,5 +1,5 @@
 export interface Professor {
-  id: number
+  id: number | string
   name: string
   photo: string
   department: string

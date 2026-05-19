@@ -1,6 +1,6 @@
 export interface Review {
-  id: number
-  professorId: number
+  id: number | string
+  professorId: number | string
   rating: number
   comment: string
   author: string

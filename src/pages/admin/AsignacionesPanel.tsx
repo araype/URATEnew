@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, User } from 'lucide-react'
-import { cursosService, type Curso } from '../../services/cursosService'
-import { profesorCursoService, type ProfesorDeCurso } from '../../services/profesorCursoService'
+import { cursosService, type Curso } from '../../services/academic/cursosService'
+import { profesorCursoService, type ProfesorDeCurso } from '../../services/academic/profesorCursoService'
 
 export default function AsignacionesPanel() {
   const [cursos, setCursos] = useState<Curso[]>([])
