@@ -14,11 +14,11 @@ const ms1 = axios.create({
 })
 
 const ms2 = axios.create({
-  baseURL: import.meta.env.VITE_MS2_DIRECT_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
+  baseURL: import.meta.env.VITE_MS2_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
 })
 
 const ms2Public = axios.create({
-  baseURL: import.meta.env.VITE_MS2_DIRECT_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
+  baseURL: import.meta.env.VITE_MS2_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
 })
 
 const ms3 = axios.create({

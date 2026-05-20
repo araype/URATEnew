@@ -1,27 +1,42 @@
 import { useParams } from 'react-router-dom'
+import { FolderOpen, Rocket } from 'lucide-react'
 
 export default function CourseRepository() {
   const { courseId } = useParams()
 
   return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold mb-4 text-foreground">Repositorio del Curso {courseId}</h1>
-      <p className="text-secondary mb-6">Sube documentos e imágenes relacionados al curso.</p>
-      
-      <div className="mb-8 p-6 bg-card-bg border border-card-border rounded-xl">
-        <h3 className="text-lg font-semibold text-foreground mb-4">Subir Archivo</h3>
-        <input type="file" className="block w-full text-sm text-secondary file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20" />
-      </div>
+    <div className="space-y-8 animate-review-enter">
+      <header>
+        <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 border border-primary/20 mb-3">
+          <FolderOpen className="h-3 w-3 text-primary" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
+            Recursos
+          </span>
+        </div>
+        <h1 className="text-4xl font-extrabold tracking-tight text-foreground font-display">
+          Repositorio{courseId ? ` — Curso ${courseId}` : ''}
+        </h1>
+        <p className="mt-2 text-secondary font-medium">
+          Accede a materiales y documentos del curso.
+        </p>
+      </header>
 
-      <div>
-        <h3 className="text-lg font-semibold text-foreground mb-4">Archivos Disponibles</h3>
-        <ul className="space-y-2">
-          <li className="p-4 bg-foreground/5 rounded-lg flex justify-between items-center text-sm text-secondary border border-card-border">
-            <span>documento_importante.pdf</span>
-            <button className="text-primary hover:underline">Descargar</button>
-          </li>
-        </ul>
-      </div>
+      <section className="glass-panel rounded-[2rem] border border-card-border p-16 text-center shadow-2xl relative overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] h-[60%] bg-primary/5 blur-[80px] rounded-full pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-foreground/5 border border-card-border mb-8">
+            <Rocket className="h-10 w-10 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground font-display mb-3">
+            Próximamente
+          </h2>
+          <p className="text-secondary max-w-md font-medium leading-relaxed">
+            El repositorio de materiales del curso estará disponible próximamente.
+            Aquí podrás subir y descargar documentos, apuntes y recursos del curso.
+          </p>
+        </div>
+      </section>
     </div>
   )
 }
