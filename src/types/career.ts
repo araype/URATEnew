@@ -1,7 +1,8 @@
 export interface Career {
   id: number
-  code: string
-  name: string
-  description: string
-  coursesCount: number
+  nombre: string
+  codigo: string
+  imgUrl?: string
+  activa: boolean
+  totalCursos: number
 }

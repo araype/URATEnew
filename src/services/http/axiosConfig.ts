@@ -14,11 +14,19 @@ const ms1 = axios.create({
 })
 
 const ms2 = axios.create({
-  baseURL: import.meta.env.VITE_MS2_URL ?? withGatewayPrefix('/academic', 'http://localhost:3002'),
+  baseURL: import.meta.env.VITE_MS2_DIRECT_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
+})
+
+const ms2Public = axios.create({
+  baseURL: import.meta.env.VITE_MS2_DIRECT_URL ?? withGatewayPrefix('', 'http://localhost:3002'),
 })
 
 const ms3 = axios.create({
   baseURL: import.meta.env.VITE_MS3_URL ?? withGatewayPrefix('/reviews', 'http://localhost:3003'),
+})
+
+const ms4 = axios.create({
+  baseURL: import.meta.env.VITE_MS4_URL ?? withGatewayPrefix('', 'http://localhost:3004'),
 })
 
 const authInterceptor = (config: InternalAxiosRequestConfig) => {
@@ -32,5 +40,6 @@ const authInterceptor = (config: InternalAxiosRequestConfig) => {
 ms1.interceptors.request.use(authInterceptor)
 ms2.interceptors.request.use(authInterceptor)
 ms3.interceptors.request.use(authInterceptor)
+ms4.interceptors.request.use(authInterceptor)
 
-export { ms1, ms2, ms3 }
+export { ms1, ms2, ms2Public, ms3, ms4 }

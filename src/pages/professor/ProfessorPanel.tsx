@@ -1,5 +1,5 @@
-import ProfessorCourses from './ProfessorCourses'
+import ProfessorDashboard from './ProfessorDashboard'
 
 export default function ProfessorPanel() {
-  return <ProfessorCourses />
+  return <ProfessorDashboard />
 }

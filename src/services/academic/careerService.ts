@@ -6,10 +6,11 @@ import { cursosService } from './cursosService'
 
 const toCareer = (input: { id: number; codigo: string; nombre: string }, coursesCount: number): Career => ({
   id: input.id,
-  code: input.codigo,
-  name: input.nombre,
-  description: `Ruta academica de ${input.nombre}.`,
-  coursesCount,
+  codigo: input.codigo,
+  nombre: input.nombre,
+  imgUrl: '',
+  activa: true,
+  totalCursos: coursesCount,
 })
 
 const getCareers = async (): Promise<Career[]> => {

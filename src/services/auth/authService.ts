@@ -101,6 +101,10 @@ const loginWithGoogle = async (idToken?: string): Promise<AuthResponse> => {
 }
 
 const register = async (credentials: RegisterCredentials): Promise<AuthResponse> => {
+  if (!MOCK_ENABLED) {
+    throw new Error('Registro publico deshabilitado en MS1. Solicita alta al administrador.')
+  }
+
   const [nombre, ...rest] = credentials.fullName.trim().split(' ')
   const apellido = rest.join(' ') || '-'
 

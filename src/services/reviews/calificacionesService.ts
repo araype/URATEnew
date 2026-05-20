@@ -1,4 +1,3 @@
-// TODO: conectar cuando MS3 esté documentado
 import { ms3 } from '../http/axiosConfig'
 
 export interface Calificacion {
@@ -20,12 +19,6 @@ export interface CalificacionPayload {
   semestre?: string
 }
 
-export interface CalificacionUpdatePayload {
-  puntaje?: number
-  comentario?: string
-  anonimo?: boolean
-}
-
 export interface ResumenProfesor {
   profesor_id: string
   total: number
@@ -33,13 +26,18 @@ export interface ResumenProfesor {
   distribucion: Record<number, number>
 }
 
-const crear = async (payload: CalificacionPayload): Promise<Calificacion> => {
-  const { data } = await ms3.post<Calificacion>('/calificaciones', payload)
+export interface Ms3Health {
+  status?: string
+  [key: string]: unknown
+}
+
+const health = async (): Promise<Ms3Health> => {
+  const { data } = await ms3.get<Ms3Health>('/health')
   return data
 }
 
-const editar = async (id: string, payload: CalificacionUpdatePayload): Promise<Calificacion> => {
-  const { data } = await ms3.put<Calificacion>(`/calificaciones/${id}`, payload)
+const crear = async (payload: CalificacionPayload): Promise<Calificacion> => {
+  const { data } = await ms3.post<Calificacion>('/calificaciones/', payload)
   return data
 }
 
@@ -58,8 +56,8 @@ const resumenProfesor = async (profesorId: string): Promise<ResumenProfesor> => 
 }
 
 export const calificacionesService = {
+  health,
   crear,
-  editar,
   eliminar,
   listarPorProfesorCurso,
   resumenProfesor,

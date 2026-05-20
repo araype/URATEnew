@@ -2,11 +2,12 @@ import { FormEvent, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth, getRoleRedirect } from '../../hooks/auth/useAuth'
-import { runtimeConfig } from '../../config/runtimeConfig'
 import { EnvelopeSimple, LockKey } from '@phosphor-icons/react'
 import { HiOutlineShieldCheck } from 'react-icons/hi2'
 import { motion } from 'framer-motion'
 import { FcGoogle } from 'react-icons/fc'
+import ErrorAlert from '../../components/common/ErrorAlert'
+import { getErrorMessage } from '../../utils/getErrorMessage'
 
 function Login() {
   const navigate = useNavigate()
@@ -28,8 +29,8 @@ function Login() {
     try {
       const { user } = await loginWithGoogle()
       navigate(getRoleRedirect(user.role), { replace: true })
-    } catch {
-      setError('No se pudo iniciar sesión con Google')
+    } catch (err) {
+      setError(getErrorMessage(err, 'No se pudo iniciar sesion con Google'))
     } finally {
       setIsLoading(false)
     }
@@ -44,11 +45,7 @@ function Login() {
       const { user } = await login({ email, password })
       navigate(getRoleRedirect(user.role), { replace: true })
     } catch (loginError) {
-      const message =
-        loginError instanceof Error
-          ? loginError.message
-          : 'Credenciales incorrectas'
-      setError(message)
+      setError(getErrorMessage(loginError, 'Credenciales incorrectas'))
     } finally {
       setIsLoading(false)
     }
@@ -142,9 +139,8 @@ function Login() {
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400 animate-review-enter">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500"></span>
-                {error}
+              <div className="animate-review-enter">
+                <ErrorAlert title="No se pudo iniciar sesion" detail={error} />
               </div>
             )}
 
@@ -179,18 +175,9 @@ function Login() {
               Iniciar sesión con Google
             </button>
 
-            {runtimeConfig.mockEnabled ? (
-              <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-4 py-3 text-xs text-yellow-400 space-y-1">
-                <p className="font-bold uppercase tracking-wider">Modo mock activo</p>
-                <p>admin@utec.edu.pe / admin123</p>
-                <p>juan.perez@utec.edu.pe / profesor123</p>
-                <p>maria.garcia@utec.edu.pe / estudiante123</p>
-              </div>
-            ) : (
-              <p className="text-center text-xs font-medium text-secondary/60">
-                Ingresa con tu correo institucional UTEC
-              </p>
-            )}
+            <p className="text-center text-xs font-medium text-secondary/60">
+              Ingresa con tu correo institucional UTEC
+            </p>
 
             <p className="text-center text-sm text-secondary">
               ¿No tienes cuenta?{' '}

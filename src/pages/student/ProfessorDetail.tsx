@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BriefcaseBusiness, GraduationCap, MessageSquare } from 'lucide-react'
 import { Sparkle } from '@phosphor-icons/react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AddReviewForm from '../../components/reviews/AddReviewForm'
 import AIInsights from '../../components/reviews/AIInsights'
+import ErrorAlert from '../../components/common/ErrorAlert'
 import ReviewsList from '../../components/reviews/ReviewsList'
 import StarRating from '../../components/common/StarRating'
-import { professorService } from '../../services/academic/professorService'
+import { contentService } from '../../services/content/contentService'
+import { calificacionesService } from '../../services/reviews/calificacionesService'
 import { reviewService } from '../../services/reviews/reviewService'
+import type { Professor } from '../../types/professor'
 import type { NewReview, Review } from '../../types/review'
+import { getErrorMessage } from '../../utils/getErrorMessage'
 
 const calcAverage = (reviews: Review[]) => {
   if (!reviews.length) {
@@ -21,11 +25,17 @@ const calcAverage = (reviews: Review[]) => {
 
 function ProfessorDetail() {
   const { professorId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
-  const [professor, setProfessor] = useState<Awaited<ReturnType<typeof professorService.getProfessorById>>>()
+  const [professor, setProfessor] = useState<Professor>()
   const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const professorCourseId = useMemo(() => {
+    const value = new URLSearchParams(location.search).get('pcId')
+    const parsed = Number(value)
+    return Number.isNaN(parsed) ? null : parsed
+  }, [location.search])
 
   useEffect(() => {
     if (!professorId) {
@@ -39,36 +49,97 @@ function ProfessorDetail() {
       try {
         setLoading(true)
         setError(null)
-        const professorData = await professorService.getProfessorById(professorId)
-        setProfessor(professorData)
-        if (!professorData) {
-          setReviews([])
+
+        let loadedProfessor: Professor | undefined
+        let loadedReviews: Review[] = []
+
+        if (professorCourseId) {
+          try {
+            const calificaciones = await calificacionesService.listarPorProfesorCurso(professorCourseId)
+            loadedReviews = calificaciones
+              .map((item) => ({
+                id: item.id,
+                professorId: professorId,
+                rating: item.puntaje,
+                comment: item.comentario ?? '',
+                author: 'Alumno UTEC',
+                createdAt: item.creado_en,
+              }))
+              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          } catch (err) {
+            setError(getErrorMessage(err, 'No se pudieron cargar las reseñas.'))
+          }
+
+          loadedProfessor = {
+            id: professorId,
+            name: `Profesor ${professorId.slice(0, 8)}`,
+            photo: `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(professorId)}`,
+            department: 'Academic',
+            yearsExperience: 0,
+            didacticScore: 0,
+            averageRating: 0,
+            coursesTaught: [],
+            bio: '',
+          }
+
+          setProfessor(loadedProfessor)
+          setReviews(loadedReviews)
           return
         }
 
-        setReviews(await reviewService.getReviewsByProfessorId(String(professorData.id)))
-      } catch {
-        setError('No se pudo cargar el perfil del profesor.')
+        try {
+          const profile = await contentService.getPerfilProfesor(professorId)
+          loadedProfessor = profile.professor
+          loadedReviews = profile.reviews
+        } catch {
+          /* profile unavailable */
+        }
+
+        setProfessor(loadedProfessor)
+        setReviews(loadedReviews)
+      } catch (err) {
+        setError(getErrorMessage(err, 'No se pudo cargar el perfil del profesor.'))
       } finally {
         setLoading(false)
       }
     }
 
     load()
-  }, [professorId])
+  }, [professorCourseId, professorId])
 
   const averageRating = useMemo(() => calcAverage(reviews), [reviews])
 
   const handleAddReview = async (newReview: NewReview) => {
-    if (!professor) {
-      return
-    }
-
     try {
+      if (professorCourseId) {
+        const currentYear = new Date().getFullYear()
+        const created = await calificacionesService.crear({
+          profesor_curso_id: professorCourseId,
+          puntaje: newReview.rating,
+          comentario: newReview.comment,
+          anonimo: true,
+          semestre: `${currentYear}-1`,
+        })
+
+        setReviews((current) => [
+          {
+            id: created.id,
+            professorId: professorId ?? String(professor?.id ?? ''),
+            rating: created.puntaje,
+            comment: created.comentario ?? newReview.comment,
+            author: 'Alumno UTEC',
+            createdAt: created.creado_en,
+          },
+          ...current,
+        ])
+        return
+      }
+
+      if (!professor) return
       const created = await reviewService.addReview(String(professor.id), newReview)
       setReviews((current) => [created, ...current])
-    } catch {
-      setError('No se pudo publicar la reseña en este momento.')
+    } catch (err) {
+      setError(getErrorMessage(err, 'No se pudo publicar la resena en este momento.'))
     }
   }
 
@@ -94,9 +165,7 @@ function ProfessorDetail() {
   return (
     <div className="space-y-6 animate-review-enter">
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
-        </div>
+        <ErrorAlert title="Error en perfil de profesor" detail={error} />
       )}
 
       <button

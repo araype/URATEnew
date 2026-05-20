@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
+import ErrorAlert from '../../components/common/ErrorAlert'
 import Pagination from '../../components/common/Pagination'
-import { courseService } from '../../services/academic/courseService'
-import { professorService } from '../../services/academic/professorService'
+import { cursosService } from '../../services/academic/cursosService'
+import { profesorCursoService, type ProfesorDeCurso } from '../../services/academic/profesorCursoService'
+import { usuariosService } from '../../services/users/usuariosService'
 import type { Course } from '../../types/course'
-import type { Professor } from '../../types/professor'
+import { getErrorMessage } from '../../utils/getErrorMessage'
+import { normalizeText } from '../../utils/normalizeText'
 
 const ITEMS_PER_PAGE = 8
 
@@ -13,15 +16,54 @@ function CourseProfessors() {
   const { courseId } = useParams()
   const parsedCourseId = Number(courseId)
   const [course, setCourse] = useState<Course | undefined>()
-  const [professors, setProfessors] = useState<Professor[]>([])
+  const [asignaciones, setAsignaciones] = useState<ProfesorDeCurso[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
 
+  const isMissingProfessorName = (item: ProfesorDeCurso): boolean => {
+    const nombre = normalizeText((item.nombre ?? '').trim())
+    const apellido = normalizeText((item.apellido ?? '').trim())
+    const missingValues = new Set(['', '-', '—', '--'])
+    return missingValues.has(nombre) || missingValues.has(apellido)
+  }
+
+  const enrichProfessorNames = async (items: ProfesorDeCurso[]): Promise<ProfesorDeCurso[]> => {
+    const targetIds = Array.from(
+      new Set(items.filter(isMissingProfessorName).map((item) => item.profesorId)),
+    )
+
+    if (targetIds.length === 0) return items
+
+    const details = await Promise.all(
+      targetIds.map(async (id) => {
+        try {
+          const user = await usuariosService.getUsuarioByIdWithProfessorToken(id)
+          return [id, { nombre: user.nombre, apellido: user.apellido }] as const
+        } catch {
+          return [id, null] as const
+        }
+      }),
+    )
+
+    const detailsMap = new Map(details)
+
+    return items.map((item) => {
+      if (!isMissingProfessorName(item)) return item
+      const detail = detailsMap.get(item.profesorId)
+      if (!detail) return item
+      return {
+        ...item,
+        nombre: detail.nombre,
+        apellido: detail.apellido,
+      }
+    })
+  }
+
   useEffect(() => {
     if (Number.isNaN(parsedCourseId)) {
       setCourse(undefined)
-      setProfessors([])
+      setAsignaciones([])
       setLoading(false)
       return
     }
@@ -30,15 +72,35 @@ function CourseProfessors() {
       try {
         setLoading(true)
         setError(null)
-        const courseData = await courseService.getCourseById(parsedCourseId)
-        setCourse(courseData)
-        if (!courseData) {
-          setProfessors([])
+        const profesoresDataRaw = await profesorCursoService.getProfesoresDeCurso(parsedCourseId)
+        const profesoresData = await enrichProfessorNames(profesoresDataRaw)
+
+        const first = profesoresData[0]
+        const courseData = await cursosService.getCursoById(parsedCourseId)
+
+        setCourse({
+          id: courseData.id,
+          careerId: courseData.carreraId,
+          careerName: normalizeText(first?.carreraNombre ?? courseData.carreraNombre ?? ''),
+          code: normalizeText(first?.cursoCodigo ?? courseData.codigo),
+          name: normalizeText(first?.cursoNombre ?? courseData.nombre),
+          description: `${normalizeText(first?.carreraNombre ?? courseData.carreraNombre ?? 'Curso UTEC')} · ${courseData.creditos} creditos`,
+          colorHex: first?.cursoColorHex ?? courseData.colorHex,
+          imgUrl: courseData.imgUrl,
+          credits: courseData.creditos,
+          active: courseData.activo,
+          averageRating: 0,
+          reviewsCount: 0,
+          professorsCount: profesoresData.length,
+        })
+
+        if (!profesoresData.length) {
+          setAsignaciones([])
           return
         }
-        setProfessors(await professorService.getProfessorsByCourseId(courseData.id))
-      } catch {
-        setError('No se pudo cargar la lista de profesores.')
+        setAsignaciones(profesoresData)
+      } catch (err) {
+        setError(getErrorMessage(err, 'No se pudo cargar la lista de profesores.'))
       } finally {
         setLoading(false)
       }
@@ -47,13 +109,13 @@ function CourseProfessors() {
     load()
   }, [parsedCourseId])
 
-  const totalPages = Math.max(1, Math.ceil(professors.length / ITEMS_PER_PAGE))
+  const totalPages = Math.max(1, Math.ceil(asignaciones.length / ITEMS_PER_PAGE))
   const safePage = Math.min(page, totalPages)
 
-  const pagedProfessors = useMemo(() => {
+  const pagedAsignaciones = useMemo(() => {
     const start = (safePage - 1) * ITEMS_PER_PAGE
-    return professors.slice(start, start + ITEMS_PER_PAGE)
-  }, [professors, safePage])
+    return asignaciones.slice(start, start + ITEMS_PER_PAGE)
+  }, [asignaciones, safePage])
 
   if (!loading && !course) {
     return (
@@ -69,9 +131,7 @@ function CourseProfessors() {
   return (
     <div className="space-y-6 animate-review-enter">
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
-        </div>
+        <ErrorAlert title="Error cargando profesores" detail={error} />
       )}
 
       <Link
@@ -91,58 +151,76 @@ function CourseProfessors() {
         <p className="mt-1 text-xs text-secondary/70">{course?.description ?? ''}</p>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <section className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5">
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="rounded-2xl border border-card-border p-4 space-y-3">
-                <div className="h-12 w-12 rounded-xl bg-foreground/10 animate-pulse" />
+              <div key={i} className="rounded-2xl border border-card-border p-6 space-y-3">
+                <div className="h-14 w-14 rounded-xl bg-foreground/10 animate-pulse" />
+                <div className="h-5 w-56 rounded bg-foreground/10 animate-pulse" />
                 <div className="h-4 w-40 rounded bg-foreground/10 animate-pulse" />
-                <div className="h-3 w-24 rounded bg-foreground/10 animate-pulse" />
               </div>
             ))
-          : pagedProfessors.map((professor) => (
+          : pagedAsignaciones.map((asig) => {
+              const normalizedName = normalizeText(`${asig.nombre} ${asig.apellido}`.trim())
+              const safeName = ['-', '—', '--', ''].includes(normalizedName) ? 'Profesor por asignar' : normalizedName
+              const photo = asig.foto || `https://api.dicebear.com/9.x/identicon/svg?seed=${encodeURIComponent(safeName || asig.profesorId)}`
+
+              return (
               <article
-                key={professor.id}
-                className="glass-panel group rounded-2xl border border-card-border p-4 hover:border-primary/30 transition-all"
+                key={`${asig.profesorCursoId}-${asig.profesorId}-${asig.semestre}`}
+                className="glass-panel group rounded-2xl border border-card-border p-6 hover:border-primary/30 transition-all"
               >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-4">
                     <img
-                      src={professor.photo}
-                      alt={professor.name}
-                      className="h-12 w-12 rounded-xl object-cover border border-card-border transition-transform group-hover:scale-105"
+                      src={photo}
+                      alt={safeName}
+                      className="h-14 w-14 rounded-xl object-cover border border-card-border transition-transform group-hover:scale-105"
                     />
                     <div className="min-w-0">
-                      <h2 className="text-base font-bold text-foreground font-display line-clamp-1">{professor.name}</h2>
-                      <p className="text-[10px] text-secondary/50 uppercase font-bold tracking-wider">{professor.department}</p>
+                      <h2 className="text-lg font-bold text-foreground font-display line-clamp-1">{safeName}</h2>
+                      <p className="text-xs text-secondary/70">ID profesor: <span className="font-mono text-foreground/80">{asig.profesorId}</span></p>
+                      <p className="mt-1 text-[10px] uppercase tracking-widest text-secondary/60">Asignación #{asig.profesorCursoId}</p>
                     </div>
                   </div>
 
                   <Link
-                    to={`/professors/${professor.id}`}
+                    to={`/professors/${asig.profesorId}?pcId=${asig.profesorCursoId}&courseId=${asig.cursoId ?? parsedCourseId}`}
                     className="inline-flex rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-all whitespace-nowrap"
                   >
-                    Ver opiniones
+                    Ver reseñas
                   </Link>
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 text-[10px] font-bold uppercase tracking-widest border-t border-card-border pt-3">
-                  <div className="text-center">
-                    <p className="text-secondary/40 mb-0.5">Exp</p>
-                    <p className="text-foreground">{professor.yearsExperience}A</p>
+                <div className="mt-5 grid grid-cols-2 gap-3 text-xs border-t border-card-border pt-4">
+                  <div className="rounded-lg bg-foreground/5 px-3 py-2">
+                    <p className="text-secondary/60 text-[10px] uppercase tracking-wider">Curso</p>
+                    <p className="font-semibold text-foreground">{normalizeText(asig.cursoNombre || 'Curso')}</p>
+                    <p className="text-secondary/70">{asig.cursoCodigo || 'N/A'}</p>
                   </div>
-                  <div className="text-center border-x border-card-border">
-                    <p className="text-secondary/40 mb-0.5">Didactica</p>
-                    <p className="text-primary">{professor.didacticScore.toFixed(1)}</p>
+                  <div className="rounded-lg bg-foreground/5 px-3 py-2">
+                    <p className="text-secondary/60 text-[10px] uppercase tracking-wider">Carrera</p>
+                    <p className="font-semibold text-foreground">{normalizeText(asig.carreraNombre || 'N/A')}</p>
                   </div>
-                  <div className="text-center">
-                    <p className="text-secondary/40 mb-0.5">Rating</p>
-                    <p className="text-foreground">{professor.averageRating.toFixed(1)}</p>
+                  <div className="rounded-lg bg-foreground/5 px-3 py-2">
+                    <p className="text-secondary/60 text-[10px] uppercase tracking-wider">Semestre</p>
+                    <p className="font-semibold text-foreground">{asig.semestre}</p>
+                  </div>
+                  <div className="rounded-lg bg-foreground/5 px-3 py-2">
+                    <p className="text-secondary/60 text-[10px] uppercase tracking-wider">Sección</p>
+                    <p className="font-semibold text-foreground">{asig.seccion}</p>
                   </div>
                 </div>
+
+                <div className="mt-3 text-[11px] text-secondary/70">
+                  Estado:{' '}
+                  <span className={`font-semibold ${asig.activo === false ? 'text-rose-300' : 'text-emerald-300'}`}>
+                    {asig.activo === false ? 'Inactivo' : 'Activo'}
+                  </span>
+                </div>
               </article>
-            ))}
-        {!loading && professors.length === 0 && (
+            )})}
+        {!loading && asignaciones.length === 0 && (
           <p className="col-span-full py-10 text-center text-secondary">
             No hay profesores asignados para este curso.
           </p>
@@ -153,7 +231,7 @@ function CourseProfessors() {
         <Pagination
           currentPage={safePage}
           onPageChange={setPage}
-          totalItems={professors.length}
+          totalItems={asignaciones.length}
           totalPages={totalPages}
         />
       </div>

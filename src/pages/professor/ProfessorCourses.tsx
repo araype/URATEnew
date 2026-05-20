@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, ArrowRight } from 'lucide-react'
+import ErrorAlert from '../../components/common/ErrorAlert'
 import { useAuth } from '../../hooks/auth/useAuth'
 import { profesorCursoService, type CursoAsignado } from '../../services/academic/profesorCursoService'
+import { getErrorMessage } from '../../utils/getErrorMessage'
 
 export default function ProfessorCourses() {
   const { user } = useAuth()
@@ -16,8 +18,8 @@ export default function ProfessorCourses() {
       try {
         setLoading(true)
         setCursos(await profesorCursoService.getCursosDeProfesor(String(user.id)))
-      } catch {
-        setError('No se pudieron cargar tus cursos.')
+      } catch (err) {
+        setError(getErrorMessage(err, 'No se pudieron cargar tus cursos.'))
       } finally {
         setLoading(false)
       }
@@ -37,11 +39,7 @@ export default function ProfessorCourses() {
         </div>
       </header>
 
-      {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="No se pudieron cargar tus cursos" detail={error} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {loading
@@ -63,7 +61,7 @@ export default function ProfessorCourses() {
           : cursos.map((c) => (
               <Link
                 key={c.profesorCursoId}
-                to={`/courses/${c.cursoId}/repository`}
+                to={`/professor/courses/${c.cursoId}`}
                 className="glass-card group flex flex-col justify-between rounded-2xl border border-card-border overflow-hidden hover:border-primary/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
               >
                 <div className="h-1.5 w-full" style={{ backgroundColor: c.colorHex }} />

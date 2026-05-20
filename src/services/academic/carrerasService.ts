@@ -7,6 +7,14 @@ export interface Carrera {
   activa: boolean
 }
 
+interface Ms2CarreraResponse {
+  id: number
+  nombre: string
+  codigo: string
+  activo?: boolean
+  activa?: boolean
+}
+
 export interface CarreraPayload {
   nombre: string
   codigo: string
@@ -14,13 +22,23 @@ export interface CarreraPayload {
 }
 
 const getCarreras = async (): Promise<Carrera[]> => {
-  const { data } = await ms2.get<Carrera[]>('/carreras')
-  return data
+  const { data } = await ms2.get<Ms2CarreraResponse[]>('/carreras')
+  return data.map((item) => ({
+    id: item.id,
+    nombre: item.nombre,
+    codigo: item.codigo,
+    activa: item.activa ?? item.activo ?? true,
+  }))
 }
 
 const getCarreraById = async (id: number): Promise<Carrera> => {
-  const { data } = await ms2.get<Carrera>(`/carreras/${id}`)
-  return data
+  const { data } = await ms2.get<Ms2CarreraResponse>(`/carreras/${id}`)
+  return {
+    id: data.id,
+    nombre: data.nombre,
+    codigo: data.codigo,
+    activa: data.activa ?? data.activo ?? true,
+  }
 }
 
 const createCarrera = async (payload: CarreraPayload): Promise<Carrera> => {

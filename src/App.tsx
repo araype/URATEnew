@@ -21,6 +21,8 @@ import AdminCourses from './pages/admin/AdminCourses'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminReviews from './pages/admin/AdminReviews'
 import ProfessorCourses from './pages/professor/ProfessorCourses'
+import ProfessorCourseDetail from './pages/professor/ProfessorCourseDetail'
+import ProfessorRepository from './pages/professor/ProfessorRepository'
 import CourseRepository from './pages/student/CourseRepository'
 
 function App() {
@@ -72,6 +74,8 @@ function App() {
             {/* Professor Routes */}
             <Route path="/professor" element={<ProfessorPanel />} />
             <Route path="/professor/courses" element={<ProfessorCourses />} />
+            <Route path="/professor/courses/:courseId" element={<ProfessorCourseDetail />} />
+            <Route path="/professor/courses/:courseId/repository" element={<ProfessorRepository />} />
           </Route>
         </Route>
 

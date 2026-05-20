@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Search } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import CourseCard from '../../components/courses/CourseCard'
+import ErrorAlert from '../../components/common/ErrorAlert'
 import Pagination from '../../components/common/Pagination'
-import { careerService } from '../../services/academic/careerService'
-import { courseService } from '../../services/academic/courseService'
+import { contentService } from '../../services/content/contentService'
+import { cursosService } from '../../services/academic/cursosService'
 import type { Career } from '../../types/career'
 import type { Course } from '../../types/course'
+import { getErrorMessage } from '../../utils/getErrorMessage'
+import { normalizeText } from '../../utils/normalizeText'
 
 const ITEMS_PER_PAGE = 12
 
@@ -32,14 +35,30 @@ function Courses() {
       try {
         setLoading(true)
         setError(null)
-        const [careerData, courseData] = await Promise.all([
-          careerService.getCareerById(parsedCareerId),
-          courseService.getCoursesByCareerId(parsedCareerId),
+        const [carreras, cursos] = await Promise.all([
+          contentService.getCarreras(),
+          cursosService.getCursosByCarrera(parsedCareerId),
         ])
-        setCareer(careerData)
-        setCourses(courseData)
-      } catch {
-        setError('No se pudo cargar la carrera seleccionada.')
+        setCareer(carreras.find((item) => item.id === parsedCareerId))
+        setCourses(
+          cursos.map((curso) => ({
+            id: curso.id,
+            careerId: curso.carreraId,
+            careerName: normalizeText(curso.carreraNombre ?? ''),
+            code: curso.codigo,
+            name: normalizeText(curso.nombre),
+            description: normalizeText(`${curso.carreraNombre ?? 'Curso UTEC'} · ${curso.creditos} creditos`),
+            colorHex: curso.colorHex,
+            imgUrl: curso.imgUrl,
+            credits: curso.creditos,
+            active: curso.activo,
+            averageRating: 0,
+            reviewsCount: 0,
+            professorsCount: 0,
+          })),
+        )
+      } catch (err) {
+        setError(getErrorMessage(err, 'No se pudo cargar la carrera seleccionada.'))
       } finally {
         setLoading(false)
       }
@@ -97,17 +116,17 @@ function Courses() {
       </Link>
 
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
-        </div>
+        <ErrorAlert title="Error cargando cursos" detail={error} />
       )}
 
       <header className="flex flex-col gap-2 rounded-2xl border border-card-border bg-card p-5">
         <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
-          {career?.code ?? 'CARRERA'}
+          ID {career?.id ?? '-'} · {career?.codigo ?? 'CARRERA'}
         </p>
-        <h1 className="text-2xl font-bold text-foreground font-display">{career?.name ?? 'Cargando...'}</h1>
-        <p className="text-xs text-secondary/70 max-w-2xl">{career?.description ?? ''}</p>
+        <h1 className="text-2xl font-bold text-foreground font-display">{career?.nombre ?? 'Cargando...'}</h1>
+        <p className="text-xs text-secondary/70 max-w-2xl">
+          {career ? `${career.totalCursos} cursos · ${career.activa ? 'Activa' : 'Inactiva'}` : ''}
+        </p>
 
         <div className="relative mt-2 max-w-sm">
           <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-secondary/50" />

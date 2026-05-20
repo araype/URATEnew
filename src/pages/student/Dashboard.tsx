@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GraduationCap, Sparkle } from '@phosphor-icons/react'
 import Pagination from '../../components/common/Pagination'
-import { careerService } from '../../services/academic/careerService'
+import ErrorAlert from '../../components/common/ErrorAlert'
+import { contentService } from '../../services/content/contentService'
 import type { Career } from '../../types/career'
+import { getErrorMessage } from '../../utils/getErrorMessage'
 
 const ITEMS_PER_PAGE = 10
 
@@ -18,9 +20,9 @@ function Dashboard() {
       try {
         setLoading(true)
         setError(null)
-        setCareers(await careerService.getCareers())
-      } catch {
-        setError('No se pudo cargar el catalogo de carreras.')
+        setCareers(await contentService.getCarreras())
+      } catch (err) {
+        setError(getErrorMessage(err, 'No se pudo cargar el catalogo de carreras.'))
       } finally {
         setLoading(false)
       }
@@ -57,9 +59,7 @@ function Dashboard() {
       </header>
 
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          {error}
-        </div>
+        <ErrorAlert title="No se pudo cargar carreras" detail={error} />
       )}
 
       <section>
@@ -80,22 +80,32 @@ function Dashboard() {
                   className="glass-card flex flex-col justify-between rounded-2xl border border-card-border p-5 hover:border-primary/30 transition-all group"
                 >
                   <div>
-                    <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all">
-                      <GraduationCap size={20} weight="duotone" />
-                    </div>
+                    {career.imgUrl ? (
+                      <div className="mb-4 overflow-hidden rounded-xl border border-card-border">
+                        <img
+                          src={career.imgUrl}
+                          alt={career.nombre}
+                          className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      </div>
+                    ) : (
+                      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                        <GraduationCap size={20} weight="duotone" />
+                      </div>
+                    )}
                     <p className="text-[10px] font-bold uppercase tracking-widest text-secondary/40">
-                      {career.code}
+                      ID {career.id} · {career.codigo}
                     </p>
                     <h2 className="mt-1 text-lg font-bold text-foreground font-display line-clamp-1">
-                      {career.name}
+                      {career.nombre}
                     </h2>
                     <p className="mt-2 text-xs text-secondary/70 leading-relaxed line-clamp-2">
-                      {career.description}
+                      {career.activa ? 'Carrera activa' : 'Carrera inactiva'}
                     </p>
                   </div>
                   <div className="mt-4 pt-4 border-t border-card-border flex items-center justify-between">
                     <span className="text-[10px] font-bold text-primary">
-                      {career.coursesCount} CURSOS
+                      {career.totalCursos} CURSOS
                     </span>
                     <div className="h-6 w-6 rounded-full bg-foreground/5 flex items-center justify-center text-foreground/50 group-hover:bg-primary/20 group-hover:text-primary transition-all">
                       <Sparkle size={12} weight="fill" />

@@ -27,7 +27,8 @@ function Sidebar() {
 
     if (isProfessor) {
       return [
-        { icon: SquaresFour, label: 'Mis Cursos', path: '/professor' },
+        { icon: SquaresFour, label: 'Resumen', path: '/professor' },
+        { icon: Lightning, label: 'Mis Cursos', path: '/professor/courses' },
         { icon: UserCircle, label: 'Perfil', path: '/profile' },
       ]
     }
@@ -59,7 +60,8 @@ function Sidebar() {
       return true
     }
     if (path === '/admin') return location.pathname.startsWith('/admin')
-    if (path === '/professor') return location.pathname.startsWith('/professor')
+    if (path === '/professor') return location.pathname === '/professor'
+    if (path === '/professor/courses') return location.pathname.startsWith('/professor/courses')
     if (path === '/student') return location.pathname === '/student'
     return location.pathname === path || location.pathname.startsWith(`${path}/`)
   }
