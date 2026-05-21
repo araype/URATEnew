@@ -1,6 +1,39 @@
-import { MessageSquare, Rocket } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Calendar, MessageSquare } from 'lucide-react'
+import Pagination from '../../components/common/Pagination'
+import StarRating from '../../components/common/StarRating'
+import ErrorAlert from '../../components/common/ErrorAlert'
+import { myReviewService } from '../../services/reviews/myReviewService'
+import type { MyReview } from '../../types/myReview'
+
+const ITEMS_PER_PAGE = 4
 
 function Reviews() {
+  const [reviews, setReviews] = useState<MyReview[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        setReviews(await myReviewService.getMyReviews())
+      } catch {
+        setError('No se pudieron cargar tus reseñas.')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
+
+  const totalPages = Math.max(1, Math.ceil(reviews.length / ITEMS_PER_PAGE))
+  const safePage = Math.min(page, totalPages)
+  const start = (safePage - 1) * ITEMS_PER_PAGE
+  const pagedReviews = reviews.slice(start, start + ITEMS_PER_PAGE)
+
   return (
     <div className="space-y-8 animate-review-enter">
       <header>
@@ -14,27 +47,51 @@ function Reviews() {
           Mis Reseñas
         </h1>
         <p className="mt-2 text-secondary font-medium">
-          Historial completo de tus comentarios y calificaciones.
+          Historial de tus calificaciones y comentarios.
         </p>
       </header>
 
-      <section className="glass-panel rounded-[2rem] border border-card-border p-16 text-center shadow-2xl relative overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] h-[60%] bg-primary/5 blur-[80px] rounded-full pointer-events-none" />
+      {error && <ErrorAlert title="Error" detail={error} />}
 
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-foreground/5 border border-card-border mb-8">
-            <Rocket className="h-10 w-10 text-primary" />
+      <section className="glass-panel rounded-[2rem] p-6 border border-card-border shadow-2xl">
+        {loading ? (
+          <p className="text-center text-secondary py-8">Cargando reseñas...</p>
+        ) : reviews.length === 0 ? (
+          <p className="text-center text-secondary py-8">Aún no has escrito ninguna reseña.</p>
+        ) : (
+          <div className="space-y-4">
+            {pagedReviews.map((review) => (
+              <article
+                key={review.id}
+                className="rounded-2xl border border-card-border bg-foreground/[0.03] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-foreground">{review.courseName}</h2>
+                    <p className="text-sm text-secondary">Profesor: {review.professor}</p>
+                  </div>
+                  <StarRating rating={review.rating} readOnly size="sm" />
+                </div>
+
+                <p className="mt-3 text-sm text-foreground/90">"{review.comment}"</p>
+
+                <div className="mt-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-secondary/70">
+                  <Calendar className="h-3.5 w-3.5" />
+                  {review.createdAt}
+                </div>
+              </article>
+            ))}
           </div>
-          <h2 className="text-2xl font-bold text-foreground font-display mb-3">
-            Próximamente
-          </h2>
-          <p className="text-secondary max-w-md font-medium leading-relaxed">
-            Esta función estará disponible cuando el backend exponga{' '}
-            <code className="rounded bg-foreground/10 px-1.5 py-0.5 text-xs font-mono text-foreground/70">
-              GET /calificaciones/estudiante/{'{id}'}
-            </code>
-          </p>
-        </div>
+        )}
+
+        {totalPages > 1 && (
+          <Pagination
+            currentPage={safePage}
+            onPageChange={setPage}
+            totalItems={reviews.length}
+            totalPages={totalPages}
+          />
+        )}
       </section>
     </div>
   )

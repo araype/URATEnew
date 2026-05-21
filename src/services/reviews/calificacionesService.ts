@@ -50,6 +50,11 @@ const listarPorProfesorCurso = async (profesorCursoId: number): Promise<Califica
   return data
 }
 
+const listarPorEstudiante = async (estudianteId: string): Promise<Calificacion[]> => {
+  const { data } = await ms3.get<Calificacion[]>(`/calificaciones/estudiante/${estudianteId}`)
+  return data
+}
+
 const resumenProfesor = async (profesorId: string): Promise<ResumenProfesor> => {
   const { data } = await ms3.get<ResumenProfesor>(`/calificaciones/resumen/profesor/${profesorId}`)
   return data
@@ -60,5 +65,6 @@ export const calificacionesService = {
   crear,
   eliminar,
   listarPorProfesorCurso,
+  listarPorEstudiante,
   resumenProfesor,
 }

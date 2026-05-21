@@ -1,14 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Clock, Mail, Pencil, Shield, User, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BookOpen, Mail, Pencil, Shield, User, X } from 'lucide-react'
 import ErrorAlert from '../../components/common/ErrorAlert'
-import Pagination from '../../components/common/Pagination'
 import { authService } from '../../services/auth/authService'
-import { activityService } from '../../services/profile/activityService'
 import { usuariosService } from '../../services/users/usuariosService'
 import type { User as AuthUser } from '../../types/auth'
 import { getErrorMessage } from '../../utils/getErrorMessage'
-
-const ITEMS_PER_PAGE = 3
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN: 'Administrador',
@@ -21,10 +17,13 @@ const splitName = (fullName: string): { nombre: string; apellido: string } => {
   return { nombre: parts[0] ?? '', apellido: parts.slice(1).join(' ') }
 }
 
-function Profile() {
-  const activity = activityService.getActivity()
-  const [page, setPage] = useState(1)
+const CAREER_LABEL: Record<string, string> = {
+  ADMIN: 'Administracion',
+  PROFESSOR: 'Docente',
+  STUDENT: 'Estudiante UTEC',
+}
 
+function Profile() {
   const [user, setUser] = useState<AuthUser | null>(authService.getUser())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -87,12 +86,6 @@ function Profile() {
     }
   }
 
-  const totalPages = Math.ceil(activity.length / ITEMS_PER_PAGE)
-  const pagedActivity = useMemo(() => {
-    const start = (page - 1) * ITEMS_PER_PAGE
-    return activity.slice(start, start + ITEMS_PER_PAGE)
-  }, [activity, page])
-
   const initial = user?.name?.charAt(0).toUpperCase() ?? 'U'
   const roleLabel = user ? (ROLE_LABEL[user.role] ?? user.role) : 'Estudiante'
 
@@ -147,7 +140,7 @@ function Profile() {
               {[
                 { icon: <Mail className="h-4 w-4" />, label: 'Correo', value: loading ? '...' : (user?.email ?? '—') },
                 { icon: <Shield className="h-4 w-4" />, label: 'Rol', value: loading ? '...' : roleLabel },
-                { icon: <BookOpen className="h-4 w-4" />, label: 'Carrera', value: 'Ciencias de la Computacion' },
+                { icon: <BookOpen className="h-4 w-4" />, label: 'Carrera', value: loading ? '...' : CAREER_LABEL[user?.role ?? ''] ?? '—' },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -165,34 +158,9 @@ function Profile() {
             </div>
           </section>
 
-          <section className="glass-panel p-8 rounded-[2.5rem] border border-white/5 shadow-xl">
-            <h3 className="text-lg font-bold text-white font-display mb-6">Actividad Reciente</h3>
-            <div className="space-y-3">
-              {pagedActivity.map((item) => (
-                <article
-                  key={item.id}
-                  className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Clock className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">{item.title}</p>
-                    <p className="text-xs text-secondary font-medium">{item.description}</p>
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-secondary/60">
-                      {item.time}
-                    </p>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <Pagination
-              currentPage={page}
-              onPageChange={setPage}
-              totalItems={activity.length}
-              totalPages={totalPages}
-            />
+          <section className="glass-panel p-8 rounded-[2.5rem] border border-card-border shadow-xl">
+            <h3 className="text-lg font-bold text-foreground font-display mb-6">Actividad Reciente</h3>
+            <p className="text-secondary text-sm py-8 text-center">No hay actividad disponible por ahora.</p>
           </section>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { BookOpen, Search, Star, Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cursosService, type Curso } from '../../services/academic/cursosService'
 import { myReviewService } from '../../services/reviews/myReviewService'
+import type { MyReview } from '../../types/myReview'
 
 type StudentTab = 'Cursos' | 'Mis Reseñas'
 const TABS: { label: StudentTab; icon: React.ElementType }[] = [
@@ -156,7 +157,16 @@ function CursosTab() {
 
 // ── Tab Mis Reseñas ───────────────────────────────────────────────────────────
 function MisResenasTab() {
-  const reviews = myReviewService.getMyReviews()
+  const [reviews, setReviews] = useState<MyReview[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    myReviewService.getMyReviews().then(setReviews).catch(() => setReviews([])).finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return <p className="py-16 text-center text-secondary">Cargando reseñas...</p>
+  }
 
   if (reviews.length === 0) {
     return (
